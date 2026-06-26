@@ -1,12 +1,18 @@
 import Cocoa
 
 final class KeyMonitor {
-    var onFnDown: (() -> Void)?
-    var onFnUp: (() -> Void)?
+    var onTriggerDown: (() -> Void)?
+    var onTriggerUp: (() -> Void)?
 
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
-    private var fnPressed = false
+    private var triggerActive = false
+
+    /// Right Option's device-specific modifier bit (NX_DEVICERALTKEYMASK from
+    /// IOKit's IOLLEvent.h). CGEventFlags only exposes a combined `.maskAlternate`,
+    /// so this raw low bit is what distinguishes the right Option key from the
+    /// left — letting the left Option key keep working as a normal modifier.
+    private static let rightOptionMask: UInt64 = 0x40
 
     /// Start monitoring. Returns false if accessibility permission is missing.
     func start() -> Bool {
@@ -58,17 +64,16 @@ final class KeyMonitor {
             return Unmanaged.passRetained(event)
         }
 
-        let flags = event.flags
-        let fnDown = flags.contains(.maskSecondaryFn)
+        let rightOptionDown = (event.flags.rawValue & KeyMonitor.rightOptionMask) != 0
 
-        if fnDown && !fnPressed {
-            fnPressed = true
-            DispatchQueue.main.async { [weak self] in self?.onFnDown?() }
-            return nil // suppress Fn press (prevents emoji picker)
-        } else if !fnDown && fnPressed {
-            fnPressed = false
-            DispatchQueue.main.async { [weak self] in self?.onFnUp?() }
-            return nil // suppress Fn release
+        if rightOptionDown && !triggerActive {
+            triggerActive = true
+            DispatchQueue.main.async { [weak self] in self?.onTriggerDown?() }
+            return nil // suppress Right Option press so it never acts as a normal modifier
+        } else if !rightOptionDown && triggerActive {
+            triggerActive = false
+            DispatchQueue.main.async { [weak self] in self?.onTriggerUp?() }
+            return nil // suppress Right Option release
         }
 
         return Unmanaged.passRetained(event)

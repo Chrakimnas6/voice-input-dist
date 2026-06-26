@@ -43,13 +43,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showAccessibilityAlert()
         }
 
-        keyMonitor.onFnDown = { [weak self] in self?.fnDown() }
-        keyMonitor.onFnUp = { [weak self] in self?.fnUp() }
+        keyMonitor.onTriggerDown = { [weak self] in self?.triggerDown() }
+        keyMonitor.onTriggerUp = { [weak self] in self?.triggerUp() }
     }
 
     // MARK: - Key events
 
-    private func fnDown() {
+    private func triggerDown() {
         guard isEnabled, !isRecording else { return }
         LLMRefiner.shared.cancel()
         isRecording = true
@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         speechEngine.startRecording()
     }
 
-    private func fnUp() {
+    private func triggerUp() {
         guard isRecording else { return }
         isRecording = false
 
@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     let wasRefined = finalText != text
                     if wasRefined {
                         self.overlayPanel.updateText("✨ \(finalText)")
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                             self.overlayPanel.dismiss()
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                                 self.textInjector.inject(finalText)
@@ -293,7 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = "Accessibility Permission Required"
         alert.informativeText = """
-            VoiceInput needs Accessibility permission to monitor the Fn key.
+            VoiceInput needs Accessibility permission to monitor the Right Option (⌥) key.
 
             1. Open System Settings → Privacy & Security → Accessibility
             2. Add and enable VoiceInput
